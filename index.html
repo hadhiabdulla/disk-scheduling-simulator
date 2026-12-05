@@ -189,7 +189,7 @@
     <div style="overflow-x:auto;">
     <table id="cmpTable">
       <thead>
-        <tr><th>Algorithm</th><th>Service order</th><th class="num">Total head movement</th><th class="num">Average seek</th></tr>
+        <tr><th>Algorithm</th><th>Service order</th><th class="num">Total head movement</th><th class="num">Average seek</th><th class="num">Worst seek</th><th class="num">Seek spread (std dev)</th></tr>
       </thead>
       <tbody></tbody>
     </table>
@@ -291,6 +291,22 @@ function movement(seq){
   let t=0;
   for(let i=1;i<seq.length;i++) t+=Math.abs(seq[i]-seq[i-1]);
   return t;
+}
+
+/* per-move statistics for one service sequence: total, average,
+   worst single seek and the spread (population standard deviation)
+   of the individual head moves. Two algorithms with the same total
+   can feel very different - a high max or spread means some requests
+   waited far longer than others (think SSTF starvation). */
+function seekStats(seq){
+  const steps=[];
+  for(let i=1;i<seq.length;i++) steps.push(Math.abs(seq[i]-seq[i-1]));
+  if(!steps.length) return {steps, total:0, avg:0, max:0, sd:0};
+  const total=steps.reduce((a,b)=>a+b,0);
+  const avg=total/steps.length;
+  const max=Math.max(...steps);
+  const sd=Math.sqrt(steps.reduce((a,s)=>a+(s-avg)*(s-avg),0)/steps.length);
+  return {steps, total, avg, max, sd};
 }
 
 const ALGOS={
@@ -760,7 +776,8 @@ $("compareBtn").onclick=()=>{
   $("cmpCard").style.display="block";
   const rows=Object.entries(ALGOS).map(([name,a])=>{
     const {seq,total}=a.fn(inp.reqs, inp.head, inp.maxCyl, inp.dir);
-    return {name, seq, total, avg:total/inp.reqs.length, color:a.color};
+    const st=seekStats(seq);
+    return {name, seq, total, avg:total/inp.reqs.length, max:st.max, sd:st.sd, color:a.color};
   });
   cmpRows=rows;
   const best=Math.min(...rows.map(r=>r.total));
@@ -800,7 +817,9 @@ $("compareBtn").onclick=()=>{
       "<td><span class='algoswatch' style='background:"+r.color+"'></span>"+r.name+"</td>"+
       "<td style='font-family:Consolas,monospace;font-size:.78rem;'>"+r.seq.join(" &rarr; ")+"</td>"+
       "<td class='num'>"+r.total+"</td>"+
-      "<td class='num'>"+r.avg.toFixed(2)+"</td>";
+      "<td class='num'>"+r.avg.toFixed(2)+"</td>"+
+      "<td class='num'>"+r.max+"</td>"+
+      "<td class='num'>"+r.sd.toFixed(2)+"</td>";
     tr.onclick=()=>runAlgorithm(r.name);
     tb.appendChild(tr);
   }
@@ -810,8 +829,8 @@ $("compareBtn").onclick=()=>{
 /* export the comparison table and chart, mirroring the single-run exports */
 $("cmpCsvBtn").onclick=()=>{
   if(!cmpRows.length) return;
-  const head="algorithm,service_order,total_head_movement,average_seek";
-  const body=cmpRows.map(r=>r.name+',"'+r.seq.join(" ")+'",'+r.total+","+r.avg.toFixed(2)).join("\n");
+  const head="algorithm,service_order,total_head_movement,average_seek,worst_seek,seek_stddev";
+  const body=cmpRows.map(r=>r.name+',"'+r.seq.join(" ")+'",'+r.total+","+r.avg.toFixed(2)+","+r.max+","+r.sd.toFixed(2)).join("\n");
   const a=document.createElement("a");
   a.href=URL.createObjectURL(new Blob([head+"\n"+body+"\n"],{type:"text/csv"}));
   a.download="comparison.csv"; a.click(); URL.revokeObjectURL(a.href);
