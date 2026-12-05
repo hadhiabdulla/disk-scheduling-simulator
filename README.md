@@ -35,7 +35,10 @@ every move, and compare all six algorithms on the same queue.
 - **Hover any plotted point** to inspect it (step number, cylinder, seek
   distance); click it to jump straight there
 - One-click **comparison of all six algorithms** on the same queue, with a bar
-  chart and the best performer highlighted - click any row to watch that
+  chart and the best performer highlighted. Alongside total and average seek,
+  the table shows each algorithm's **worst single seek** and **seek spread
+  (standard deviation)** - two algorithms with the same total can treat
+  individual requests very differently. Click any row to watch that
   algorithm run
 - **Textbook example button** restores the classic Silberschatz queue
   `98, 183, 37, 122, 14, 124, 65, 67` with head at 53
@@ -46,7 +49,8 @@ every move, and compare all six algorithms on the same queue.
 - **Download the trace as CSV** - the same step / from / to / seek / running-total
   table, ready to paste into a report or spreadsheet
 - **Download the comparison as PNG or CSV** - the six-algorithm chart and its
-  service-order / total / average-seek table, from the comparison view
+  service-order / total / average / worst / spread table, from the comparison
+  view
 - **Copy share link** - the full setup (queue, head position, disk size,
   sweep direction, algorithm and which view is open) travels in the URL, so a
   shared link reopens the exact same run or comparison for someone else
