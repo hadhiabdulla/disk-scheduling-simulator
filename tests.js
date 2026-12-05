@@ -22,8 +22,8 @@ if (!block) {
   process.exit(1);
 }
 // Run the extracted block in a fresh function scope and take back what it defines.
-const { fcfs, sstf, scan, cscan, look, clook, movement, narrate, traceCsv, ALGOS } =
-  new Function(block[1] + "\nreturn { fcfs, sstf, scan, cscan, look, clook, movement, narrate, traceCsv, ALGOS };")();
+const { fcfs, sstf, scan, cscan, look, clook, movement, seekStats, narrate, traceCsv, ALGOS } =
+  new Function(block[1] + "\nreturn { fcfs, sstf, scan, cscan, look, clook, movement, seekStats, narrate, traceCsv, ALGOS };")();
 
 /* ---------------- tiny test runner ---------------- */
 let passed = 0, failed = 0;
@@ -99,6 +99,34 @@ eqSeq("SSTF duplicate requests (nearest first)", sstf([10, 10, 12], H).seq.filte
 eq("FCFS single request", fcfs([100], H).total, 47);
 // movement() helper itself.
 eq("movement basic", movement([53, 98, 37]), 106);
+
+/* ---------------- seekStats() ---------------- */
+// Steps 45 and 61: total 106, average 53, worst 61, spread 8.
+{
+  const st = seekStats([53, 98, 37]);
+  eq("seekStats total", st.total, 106);
+  eq("seekStats average", st.avg, 53);
+  eq("seekStats worst", st.max, 61);
+  eq("seekStats spread", st.sd, 8);
+}
+// Even steps spread to zero.
+{
+  const st = seekStats([0, 10, 20]);
+  eq("seekStats zero spread", st.sd, 0);
+  eq("seekStats zero spread worst", st.max, 10);
+}
+// Empty / single-entry sequence has no moves.
+{
+  const st = seekStats([53]);
+  eq("seekStats no moves total", st.total, 0);
+  eq("seekStats no moves worst", st.max, 0);
+  eq("seekStats no moves spread", st.sd, 0);
+}
+// seekStats total always agrees with the algorithm's own total.
+for (const [name, fn] of Object.entries(runners)) {
+  const { seq, total } = fn(Q, H);
+  eq(name + " seekStats total matches", seekStats(seq).total, total);
+}
 
 /* ---------------- narration smoke test ---------------- */
 // No step of any algorithm may produce "undefined" or "NaN" text.
